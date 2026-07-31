@@ -32,6 +32,7 @@ from hyperteg.hypergraph.relation_edges import build_relation_hyperedges
 from hyperteg.hypergraph.utils import node_matches_text, normalize_text, text_similarity
 from hyperteg.scoring.selector import lexical_answer_select, package_selection, top_confidence_select
 
+from .asset_adapters import ADAPTER_CHOICES, adapt_candidate_index, adapt_samples
 from .evaluate_naturalized_evidence import _held_out_rewrites
 from .runtime import (
     CALIBRATION_SOURCES,
@@ -394,17 +395,21 @@ def _selection_f1(sample: TextEvidenceSample, selected: list[TextNode]) -> float
     return float(evidence_scores(selected, sample.evidence_nodes)["evidence_f1"])
 
 
-def _calibrate(project_root: Path, asset_root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def _calibrate(
+    project_root: Path, asset_root: Path, sample_id_adapter: str
+) -> tuple[dict[str, Any], dict[str, Any]]:
     attribute_rows: dict[str, list[tuple[float, float]]] = defaultdict(list)
     set_rows: dict[str, list[tuple[float, float, float, float, float, float]]] = defaultdict(list)
     relation_rows: list[dict[str, Any]] = []
     audit: dict[str, Any] = {}
 
     for dataset, paths in asset_paths(asset_root).items():
-        samples = load_text_evidence_samples(paths["benchmark"])
+        samples = adapt_samples(load_text_evidence_samples(paths["benchmark"]), sample_id_adapter)
         split = make_image_disjoint_split(samples, validation_fraction=0.2, seed=20260721)
         validation_ids = set(split.validation_sample_ids)
-        candidates = candidate_index(paths["candidates"])
+        candidates = adapt_candidate_index(
+            candidate_index(paths["candidates"]), dataset, sample_id_adapter
+        )
         proposals = load_proposals(
             {source: path for source, path in proposal_paths(project_root, asset_root, dataset).items() if source in CALIBRATION_SOURCES}
         )
@@ -730,10 +735,13 @@ def _evaluate_samples(
     asset_root: Path,
     source_names: tuple[str, ...],
     policy: dict[str, Any],
+    sample_id_adapter: str,
     limit: int | None = None,
 ) -> list[dict[str, Any]]:
     paths = asset_paths(asset_root)[dataset]
-    candidates = candidate_index(paths["candidates"])
+    candidates = adapt_candidate_index(
+        candidate_index(paths["candidates"]), dataset, sample_id_adapter
+    )
     proposals = load_proposals(proposal_paths(project_root, asset_root, dataset))
     thresholds = load_config(project_root / "configs" / f"hyperteg_{dataset}_noise.yaml").get("thresholds", {})
     weights = frozen_selection_weights(thresholds)
@@ -777,11 +785,12 @@ def _evaluate_rewrites(
     asset_root: Path,
     source_names: tuple[str, ...],
     policy: dict[str, Any],
+    sample_id_adapter: str,
 ) -> list[dict[str, Any]]:
     output = []
     for dataset in ("totaltext", "ctw1500"):
         paths = asset_paths(asset_root)[dataset]
-        samples = load_text_evidence_samples(paths["benchmark"])
+        samples = adapt_samples(load_text_evidence_samples(paths["benchmark"]), sample_id_adapter)
         by_id = {sample.sample_id: sample for sample in samples}
         split = make_image_disjoint_split(samples, validation_fraction=0.2, seed=20260721)
         test_ids = set(split.test_sample_ids)
@@ -804,6 +813,7 @@ def _evaluate_rewrites(
             asset_root=asset_root,
             source_names=source_names,
             policy=policy,
+            sample_id_adapter=sample_id_adapter,
         )
         for row in rows:
             row["ood_id"] = ood_ids[row["sample_id"]]
@@ -820,13 +830,13 @@ def run(args: argparse.Namespace) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     source_names = tuple(args.sources) if args.sources else FIXED_VLM_SOURCES
 
-    policy, calibration = _calibrate(project_root, asset_root)
+    policy, calibration = _calibrate(project_root, asset_root, args.sample_id_adapter)
     _write_json(output_dir / "protocol" / "validation_policy.json", calibration)
     print("[calibration]", json.dumps(policy, ensure_ascii=False), flush=True)
 
     main_rows = []
     for dataset, paths in asset_paths(asset_root).items():
-        samples = load_text_evidence_samples(paths["benchmark"])
+        samples = adapt_samples(load_text_evidence_samples(paths["benchmark"]), args.sample_id_adapter)
         split = make_image_disjoint_split(samples, validation_fraction=0.2, seed=20260721)
         test_ids = set(split.test_sample_ids)
         test_samples = [sample for sample in samples if sample.sample_id in test_ids]
@@ -837,6 +847,7 @@ def run(args: argparse.Namespace) -> None:
             asset_root=asset_root,
             source_names=source_names,
             policy=policy,
+            sample_id_adapter=args.sample_id_adapter,
             limit=args.limit_per_dataset,
         )
         main_rows.extend(rows)
@@ -852,6 +863,7 @@ def run(args: argparse.Namespace) -> None:
             asset_root=asset_root,
             source_names=source_names,
             policy=policy,
+            sample_id_adapter=args.sample_id_adapter,
         )
         _write_jsonl(output_dir / "predictions" / "held_out_rewrite_rows.jsonl", rewrite_rows)
         _write_json(output_dir / "metrics" / "held_out_rewrite_summary.json", _summarize(rewrite_rows, source_names))
@@ -867,6 +879,7 @@ def run(args: argparse.Namespace) -> None:
             "held_out_rewrite_rows": len(rewrite_rows),
             "new_vlm_inference": False,
             "new_ocr_inference": False,
+            "sample_id_adapter": args.sample_id_adapter,
             "candidate_level_training": False,
             "stored_task_label_used_for_inference": False,
         },
@@ -894,6 +907,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--skip_rewrites", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--sources", nargs="+", choices=FIXED_VLM_SOURCES)
+    parser.add_argument(
+        "--sample_id_adapter",
+        "--sample-id-adapter",
+        dest="sample_id_adapter",
+        choices=ADAPTER_CHOICES,
+        default="none",
+        help="Explicit in-memory sample-ID compatibility adapter for a versioned asset bundle.",
+    )
     return parser
 
 
