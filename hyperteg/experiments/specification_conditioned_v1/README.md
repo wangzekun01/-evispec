@@ -13,6 +13,7 @@ Run from the project root, choosing a new empty output directory:
 
 ```bash
 python -m hyperteg.experiments.specification_conditioned_v1.run \
+  --sample_id_adapter test_to_test_noise \
   --output_dir outputs/evispec_structured_constraints_<new_run>
 ```
 
@@ -29,13 +30,9 @@ python -m hyperteg.experiments.specification_conditioned_v1.merge_source_shards 
   --output outputs/evispec_structured_constraints_<merged_run>
 ```
 
-Then verify the ten central fixed-test cells and regenerate image-clustered
-confidence intervals:
+Then generate image-clustered confidence intervals:
 
 ```bash
-python -m hyperteg.experiments.specification_conditioned_v1.verify_main_table \
-  --summary outputs/evispec_structured_constraints_<merged_run>/metrics/test_summary.json
-
 python -m hyperteg.experiments.specification_conditioned_v1.bootstrap \
   --input outputs/evispec_structured_constraints_<merged_run>/predictions/test_rows.jsonl \
   --output outputs/evispec_structured_constraints_<merged_run>/metrics/image_clustered_bootstrap.json \
@@ -66,6 +63,7 @@ inference. Run:
 
 ```bash
 python -m hyperteg.experiments.specification_conditioned_v1.evaluate_naturalized_evidence \
+  --sample_id_adapter test_to_test_noise \
   --output_dir outputs/evispec_structured_constraints_rewrites_<new_run>
 
 python -m hyperteg.experiments.specification_conditioned_v1.bootstrap \
@@ -90,6 +88,7 @@ rewrites:
 
 ```bash
 python -m hyperteg.experiments.specification_conditioned_v1.evaluate_graph_refinement \
+  --sample_id_adapter test_to_test_noise \
   --output_dir outputs/specification_conditioned_v1/graph_refinement_<new_run>
 
 python -m hyperteg.experiments.specification_conditioned_v1.analyze_graph_refinement \

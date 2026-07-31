@@ -20,6 +20,7 @@ from hyperteg.data.loaders import load_text_evidence_samples
 from hyperteg.hypergraph.builders import build_text_evidence_hypergraph
 from hyperteg.scoring.selector import lexical_answer_select, package_selection
 
+from .asset_adapters import ADAPTER_CHOICES, adapt_candidate_index, adapt_samples
 from .run import _method_record, _summary, _write_json, _write_jsonl
 from .runtime import (
     FIXED_VLM_SOURCES,
@@ -62,17 +63,20 @@ def _evaluate_dataset(
     project_root: Path,
     asset_root: Path,
     source_names: tuple[str, ...],
+    sample_id_adapter: str,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     paths = asset_paths(asset_root)[dataset]
     thresholds = load_config(project_root / "configs" / f"hyperteg_{dataset}_noise.yaml").get("thresholds", {})
     k_max = int(thresholds.get("K", 20))
     weights = frozen_selection_weights(thresholds)
     gamma_h = float(thresholds.get("gamma_h", 1.0))
-    samples = load_text_evidence_samples(paths["benchmark"])
+    samples = adapt_samples(load_text_evidence_samples(paths["benchmark"]), sample_id_adapter)
     by_sample_id = {sample.sample_id: sample for sample in samples}
     split = make_image_disjoint_split(samples, validation_fraction=0.2, seed=20260721)
     test_ids = set(split.test_sample_ids)
-    candidates = candidate_index(paths["candidates"])
+    candidates = adapt_candidate_index(
+        candidate_index(paths["candidates"]), dataset, sample_id_adapter
+    )
     proposals = load_proposals(proposal_paths(project_root, asset_root, dataset))
     missing_proposals = {
         source: sorted({str(row["sample_id"]) for row in rewrites} - set(proposals[source]))
@@ -136,10 +140,24 @@ def _evaluate_dataset(
                     "paraphrased_question": paraphrased_sample.question,
                     "candidate_answer": answer,
                     "uniform_lexical": _method_record(
-                        paraphrased_sample, answer, lexical_selection, method="uniform_lexical"
+                        paraphrased_sample,
+                        answer,
+                        lexical_selection,
+                        method="uniform_lexical",
+                        candidate_nodes=nodes,
+                        query=spec_query,
+                        hyperedges=graph.hyperedges,
+                        support_threshold=None,
                     ),
                     "specification_conditioned": _method_record(
-                        paraphrased_sample, answer, spec_selection, method="specification_conditioned"
+                        paraphrased_sample,
+                        answer,
+                        spec_selection,
+                        method="specification_conditioned",
+                        candidate_nodes=nodes,
+                        query=spec_query,
+                        hyperedges=graph.hyperedges,
+                        support_threshold=None,
                     ),
                 }
             )
@@ -179,6 +197,7 @@ def run(args: argparse.Namespace) -> None:
             project_root=project_root,
             asset_root=asset_root,
             source_names=source_names,
+            sample_id_adapter=args.sample_id_adapter,
         )
         rows.extend(dataset_rows)
         audits[dataset] = audit
@@ -200,6 +219,7 @@ def run(args: argparse.Namespace) -> None:
             "fixed_sources": list(source_names),
             "new_vlm_inference": False,
             "new_ocr_inference": False,
+            "sample_id_adapter": args.sample_id_adapter,
             "stored_task_label_used_for_inference": False,
             "policy_selection": "The main-protocol validation-frozen configuration is reused unchanged.",
             "structure_policy": final_structure_policy(),
@@ -229,6 +249,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--sources", nargs="+", choices=FIXED_VLM_SOURCES)
+    parser.add_argument(
+        "--sample_id_adapter",
+        "--sample-id-adapter",
+        dest="sample_id_adapter",
+        choices=ADAPTER_CHOICES,
+        default="none",
+        help="Explicit in-memory sample-ID compatibility adapter for a versioned asset bundle.",
+    )
     return parser
 
 

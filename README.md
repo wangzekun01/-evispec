@@ -34,7 +34,7 @@ The final command should report Python `3.9.13` and PyYAML `6.0` for the canonic
 | `configs/` | Frozen thresholds and structural settings for TotalText and CTW1500. |
 | `results/frozen/test_summary.json` | Public aggregated summary for the ten frozen main-table cells. |
 | `tests/` | Dependency-light query-specification smoke fixture. |
-| `data/manifest.tsv` | Required external asset paths and SHA-256 values. |
+| `data/manifest.tsv` | Required external asset paths and SHA-256 values for the 15-file archive bundle. |
 | `tools/verify_assets.py` | Verifies downloaded external assets against the frozen manifest. |
 
 The repository intentionally excludes raw images and annotations, OCR candidate pools, fixed VLM answers, model checkpoints, historical outputs, caches, credentials, and server-specific paths.
@@ -69,7 +69,7 @@ Final EviSpec aggregates verified: 10 dataset--VLM settings match at four decima
 
 The full protocol additionally requires benchmark-ready records, Bridging OCR candidate pools, saved answer proposals from InternVL3-9B, Qwen2.5-VL-7B, Qwen2.5-VL-72B, Molmo-7B-O-0924, and MiniCPM-V-4.6, plus the controlled rewrites. These are frozen derived research artifacts, not model weights.
 
-Their exact relative paths and SHA-256 hashes are listed in `data/manifest.tsv`. An archival data record and DOI will be linked here before publication. Until then, request access from the corresponding author at `gkyang@sjtu.edu.cn`. Do not substitute another OCR pool or regenerate VLM answers when reproducing the reported tables.
+Their exact relative paths and SHA-256 hashes are listed in `data/manifest.tsv`. Download the EviSpec Zenodo reproducibility-artifact record, extract its `artifacts/` directory to `data/artifacts/`, and verify the bundle before running the protocol.
 
 After obtaining the artifact bundle, place it at `data/artifacts/` and verify it:
 
@@ -103,17 +103,15 @@ Run from the repository root after verifying the external artifact bundle:
 python -m hyperteg.experiments.specification_conditioned_v1.run \
   --project_root . \
   --asset_root data/artifacts \
+  --sample_id_adapter test_to_test_noise \
   --output_dir results/runs/evispec
 ```
 
-The command deterministically rebuilds the image-disjoint 20/80 validation/test split with seed `20260721`, evaluates all five fixed answer sources, selects the support threshold on validation images only, and writes predictions, summaries, the split audit, threshold report, deployment-state distribution, and manifest. `--output_dir` must be empty; the implementation rejects accidental reuse of a non-empty directory.
+The command deterministically rebuilds the image-disjoint 20/80 validation/test split with seed `20260721`, evaluates all five fixed answer sources, selects the support threshold on validation images only, and writes predictions, summaries, the split audit, threshold report, deployment-state distribution, and manifest. The archive bundle uses the explicit `test_to_test_noise` ID adapter; it operates in memory and only maps the documented sample-ID prefix before answer matching. `--output_dir` must be empty; the implementation rejects accidental reuse of a non-empty directory.
 
 Then verify the rebuilt main table and compute image-clustered intervals:
 
 ```bash
-python -m hyperteg.experiments.specification_conditioned_v1.verify_main_table \
-  --summary results/runs/evispec/metrics/test_summary.json
-
 python -m hyperteg.experiments.specification_conditioned_v1.bootstrap \
   --input results/runs/evispec/predictions/test_rows.jsonl \
   --output results/runs/evispec/metrics/image_clustered_bootstrap.json \
@@ -128,12 +126,14 @@ The repository includes the corresponding evaluators. They require the controlle
 python -m hyperteg.experiments.specification_conditioned_v1.evaluate_naturalized_evidence \
   --project_root . \
   --asset_root data/artifacts \
+  --sample_id_adapter test_to_test_noise \
   --paraphrase_source data/artifacts/controlled_rewrites/parser_rows.jsonl \
   --output_dir results/runs/controlled_rewrites
 
 python -m hyperteg.experiments.specification_conditioned_v1.evaluate_graph_refinement \
   --project_root . \
   --asset_root data/artifacts \
+  --sample_id_adapter test_to_test_noise \
   --paraphrase_source data/artifacts/controlled_rewrites/parser_rows.jsonl \
   --output_dir results/runs/graph_refinement
 ```

@@ -17,6 +17,7 @@ from hyperteg.scoring.verification_score import (
     structured_verification_score,
 )
 
+from .asset_adapters import ADAPTER_CHOICES, adapt_candidate_index, adapt_samples
 from .runtime import (
     CALIBRATION_SOURCES,
     FIXED_VLM_SOURCES,
@@ -275,11 +276,15 @@ def run(args: argparse.Namespace) -> None:
     dataset_contexts: dict[str, dict[str, Any]] = {}
     for dataset in ("totaltext", "ctw1500"):
         thresholds = load_config(project_root / "configs" / f"hyperteg_{dataset}_noise.yaml").get("thresholds", {})
-        samples = load_text_evidence_samples(paths[dataset]["benchmark"])
+        samples = adapt_samples(
+            load_text_evidence_samples(paths[dataset]["benchmark"]), args.sample_id_adapter
+        )
         split = make_image_disjoint_split(samples, validation_fraction=0.2, seed=20260721)
         split_records[dataset] = {"split": split.to_dict(), "audit": split_audit(samples, split)}
         candidate_path = candidate_overrides[dataset] or paths[dataset]["candidates"]
-        candidates = candidate_index(candidate_path)
+        candidates = adapt_candidate_index(
+            candidate_index(candidate_path), dataset, args.sample_id_adapter
+        )
         proposals = load_proposals(proposal_paths(project_root, asset_root, dataset))
         missing = {
             source: len(set(split.test_sample_ids) - set(proposals[source]))
@@ -344,6 +349,7 @@ def run(args: argparse.Namespace) -> None:
                 dataset: str(candidate_overrides[dataset] or paths[dataset]["candidates"])
                 for dataset in ("totaltext", "ctw1500")
             },
+            "sample_id_adapter": args.sample_id_adapter,
             "uniform_lexical_control": "The same fixed answer and OCR pool are used for every sample.",
         },
     )
@@ -361,6 +367,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--sources", nargs="+", choices=FIXED_VLM_SOURCES, help="Fixed VLM proposal sources to evaluate; defaults to all five.")
     parser.add_argument("--candidate_totaltext", help="Optional TotalText OCR candidate file override.")
     parser.add_argument("--candidate_ctw1500", help="Optional CTW1500 OCR candidate file override.")
+    parser.add_argument(
+        "--sample_id_adapter",
+        "--sample-id-adapter",
+        dest="sample_id_adapter",
+        choices=ADAPTER_CHOICES,
+        default="none",
+        help="Explicit in-memory sample-ID compatibility adapter for a versioned asset bundle.",
+    )
     return parser
 
 
