@@ -1,0 +1,15 @@
+kind	dataset	source	relative_path	sha256	access
+benchmark	totaltext	-	benchmarks/totaltext/benchmark.json	fc17d06fd4600a2065d2c00d1f8484c265bb484b0c15f82961a69ee8ab2fa2cf	archival record pending; contact corresponding author
+benchmark	ctw1500	-	benchmarks/ctw1500/benchmark.json	7ad72445c628b869ce72800836b6092a8388e7a349943f434feec836d09b2247	archival record pending; contact corresponding author
+ocr_candidates	totaltext	Bridging	ocr/bridging/totaltext.json	cd479c1807f112918ef12154ee152f2b00ceda8044cec8dd3378afa146efb972	archival record pending; contact corresponding author
+ocr_candidates	ctw1500	Bridging	ocr/bridging/ctw1500.json	d78c19240b81a80e6e1293bb7eac659123ab75ceb3eff88c7fe7a775f8b331d8	archival record pending; contact corresponding author
+fixed_answers	totaltext	InternVL3-9B	answers/InternVL3-9B/totaltext.json	856c6c6e28e31b72ca2c342425cdebff183e9fc5edc31485de70f88e577e7c99	archival record pending; contact corresponding author
+fixed_answers	ctw1500	InternVL3-9B	answers/InternVL3-9B/ctw1500.json	41dadc0f75ea255f99e10693c80fd027b8f8cb2c923bc37de172a9b3ad8585f6	archival record pending; contact corresponding author
+fixed_answers	totaltext	Qwen2.5-VL-7B	answers/Qwen2.5-VL-7B/totaltext.json	e6df55e6e5170f95dcddf4d1caacc8f7d4ba9505e3e57510adf6b8836671b6ec	archival record pending; contact corresponding author
+fixed_answers	ctw1500	Qwen2.5-VL-7B	answers/Qwen2.5-VL-7B/ctw1500.json	03be8b3dbf8a23d3ea4193aaaccfe7e3d7259f11cb10421bf363453265eec8b2	archival record pending; contact corresponding author
+fixed_answers	totaltext	Qwen2.5-VL-72B	answers/Qwen2.5-VL-72B/totaltext.json	126a683a3eda9c819eb70a984c816ca81b7dcfe55b35e22d87695bb0ceda113e	archival record pending; contact corresponding author
+fixed_answers	ctw1500	Qwen2.5-VL-72B	answers/Qwen2.5-VL-72B/ctw1500.json	ca6b43c3adc43c134900d450f7a46cf5c626ecaacb086a851df7cd73b48edb31	archival record pending; contact corresponding author
+fixed_answers	totaltext	Molmo-7B-O-0924	answers/Molmo-7B-O-0924/totaltext.json	34cb84fc214b685b8b42b6e9214ff5b55d9f3cd11df64fa788ba6ccfe88156f7	archival record pending; contact corresponding author
+fixed_answers	ctw1500	Molmo-7B-O-0924	answers/Molmo-7B-O-0924/ctw1500.json	7f924002086897ca0b3e3d6aae125c360efd1f5a41eecd4c61079c282a530bfc	archival record pending; contact corresponding author
+fixed_answers	totaltext	MiniCPM-V-4.6	answers/MiniCPM-V-4.6/totaltext.json	63570bf12734fef086461efd89517643a32b7c0d98b3df0334e07f9498cdde37	archival record pending; contact corresponding author
+fixed_answers	ctw1500	MiniCPM-V-4.6	answers/MiniCPM-V-4.6/ctw1500.json	626aff0d2181971afc5d08341414ba1633a4d94649395c538506588c58b3b15c	archival record pending; contact corresponding author

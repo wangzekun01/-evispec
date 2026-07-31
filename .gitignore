@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+.pytest_cache/
+.coverage
+
+# Non-redistributable or archival-only research assets.
+data/artifacts/
+results/runs/
+
+# Local editor and build state.
+.DS_Store
+Thumbs.db
+*.log
