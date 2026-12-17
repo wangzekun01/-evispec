@@ -1,8 +1,7 @@
 cff-version: 1.2.0
-message: "If you use EviSpec, please cite the accompanying manuscript and this software record."
-title: "EviSpec: Evidence Verification with Query Specifications"
-version: 1.0.0
-date-released: 2026-07-31
+message: "If you use EviSpec, please cite this software."
+title: "EviSpec: Evidence Specifications for Verifying Fixed VLM Answers in Scene-Text VQA"
+repository-code: "https://github.com/wangzekun01/-evispec"
 license: MIT
 authors:
   - family-names: Wang
@@ -11,12 +10,3 @@ authors:
   - family-names: Yang
     given-names: Genke
     orcid: "https://orcid.org/0000-0003-3492-0211"
-preferred-citation:
-  type: article
-  title: "Evidence Verification with Query Specifications for Fixed VLM Answers about Scene Text"
-  authors:
-    - family-names: Wang
-      given-names: Zekun
-    - family-names: Yang
-      given-names: Genke
-  status: in-preparation

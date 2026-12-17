@@ -5,4 +5,4 @@ dependencies:
   - python=3.9.13
   - pip
   - pip:
-      - PyYAML==6.0
+      - numpy==1.24.4
