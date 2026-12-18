@@ -7,7 +7,8 @@ __pycache__/
 
 # Non-redistributable or archival-only research assets.
 data/artifacts/
-results/runs/
+data/derived/
+results/
 
 # Local editor and build state.
 .DS_Store
